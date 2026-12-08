@@ -1,1 +1,66 @@
-IyBTRCBDb21wYW5pb24KCiBBIGxpZ2h0d2VpZ2h0LCBhbHdheXMtYXQtaGFuZCBjb21wYW5pb24gcGFuZWwgZm9yIFNlcnZpY2UgRGVzayBhZ2VudHMuIFByZXNzICoqRjhqKiogYW55d2hlcmUgYW5kIGEgc21hbGwgZmxvYXRpbmcgcGFuZWwgYXBwZWFycyBuZXh0IHRvIHlvdXIgbW91c2UgY3Vyc29yIHdpdGggeW91ciB0aWNrZXQgdGVtcGxhdGVzLCB0aW1lem9uZSBjbG9ja3MsIGFuZCBvbmUtY2xpY2sgdG9vbHMg4oCUIHdpdGhvdXQgYWx0LXRhYmJpbmcsIG5vIGRpZ2dpbmcgdGhyb3VnaCBkb2NzLgoKIyMgV2hhdCBpdCBkb2VzCgotICoqVGlja2V0IHRlbXBsYXRlcyoqIOKAlCB5b3VyIG1vc3QtdXNlZCByZXNwb25zZXMgb25lIGNsaWNrIGF3YXksIHJlZnJlc2hlZCBmcm9tIGNhY2hlIGV2ZXJ5IHRpbWUgdGhlIHBhbmVsIG9wZW5zLgotICoqVGltZXpvbmUgY2xvY2tzKiog4oCUIExpdmUgY2xvY2tzIGZvciB0aGUgem9uZXMgeW91IHN1cHBvcnQsIHNvIHlvdSBhbHdheXMga25vdyB3aGF0IHRpbWUgaXQgaXMgb24gdGhlIG90aGVyIHNpZGUuCi0gKipQaW5nKiog4oCUICBxdWljayBjb25uZWN0aXZpdHkgY2hlY2tzIHdpdGhvdXQgb3BlbmluZyBhIHRlcm1pbmFsLgotICoqVHJhbnNmZXJzKiog4oCUIHNlYXJjaGFibGUgbGlzdCBvZiB0cmFuc2ZlciB0YXJnZXRzOyBjbGljayBhIHJvdyB0byBjb3B5IHRoZSBkZXN0aW5hdGlvbi4KLSAqKlNlYXJjaGFibGUgS0IgbGlzdDsgY2xpY2sgYSByb3cgdG8gY29weSB0aGUgS0IgbnVtYmVyLgotICoqTmV0d29yayBkcml2ZXMgKiog4oCUICBzZWFyY2hhYmxlIGRyaXZlIGxpc3Q7IGNsaWNrIGEgcm93IHRvIGNvcHkgdGhlIFVOQyBwYXRoLgotICoqUGFzc3dvcmQgZ2VuZXJhdG9yKiog4oCUIIG9uZS1jbGljayB0ZW1wb3JhcnkgcGFzc3dvcmRzLgotICoqVGhlbWVzKiog4oCUIIDEwIGJ1aWx0LWluIHNraW5zLiBEb3VibGUtY2xpY2sgdGhlIHBhbmVsIHRvIGN5Y2xlLCByaWdodC1jbGljayB0byBwaWNrIG9uZS4gWW91ciBjaG9pY2UgaXMgc2F2ZWQgaW4gYHRoZW1lLmNmZ2AuCgojIyBRdWljayBzdGFydAoKUmVxdWlyZW1lbnRzOiBXaW5kb3dzIDEwLzExIHdpdGggV2luZG93cyBQb3dlclNoZWxsIDUuMSBhbmQgLk5FVCBGcmFtZXdvcmsgKFdpbkZvcm1zIGlzIGJ1aWx0IGluKS4KCjEuIENsb25lIG9yIGRvd25sb2FkIHRoaXMgcmVwb3NpdG9yeS4KMi4gRG91YmxlLWNsaWNrIGAweS1TVEFSVC52YnNgIOKAlCBpdCBsYXVuY2hlcyB0aGUgY29tcGFuaW9uIGhpZGRlbiBpbiB0aGUgYmFja2dyb3VuZC4KMy4gUHJlc3MgKipGOCoqIHRvIHNob3cgb3IgaGlkZSB0aGUgcGFuZWwuIFByZXNzICoqRjhqKiogYWdhaW4gd2hpbGUgYSBzdWItd2luZG93IGlzIG9wZW4gdG8gY2xvc2UgaXQuCjQuIENsaWNrIHRoZSBFeGl0IGJ1dHRvbiAob3IgY2xvc2UgZnJvbSBhbnkgc3ViLXdpbmRvdykgdG8gcXVpdCBjbGVhbmx5LgoKT3IgcnVuIGl0IGRpcmVjdGx5IGZyb20gUG93ZXJTaGVsbDoKCiBgYHBwb3dlcnNoZWxsCnBvd2Vyc2hlbGwgLUV4ZWN1dGlvblBvbGljeSBCeXBhc3MgLUZpbGUgLlxjb21wYW5pb24ucHMxCmBgYAoKIyMgSG93IGl0IHdvcmtzCgotIEEgc2luZ2xlIGluc3RhbmNlIGlzIGVuZm9yY2VkIHdpdGggYSBuYW1lZCBtdXRleCDigJQgbGF1bmNoaW5nIGl0IHR3aWNlIHNob3dzIGEgZnJpZW5kbHkgbm90aWNlIGluc3RlYWQgb2YgYSBzZWNvbmQgY29weS4KLSBUaGUgKipGOCoqIGhvdGtleSBpcyByZWdpc3RlcmVkIGdsb2JhbGx5IHRocm91Z2ggdGhlIFdpbjMyIEFQSSwgc28gaXQgd29ya3Mgd2hpbGUgYW55IGFwcGxpY2F0aW9uIGlzIGZvY3VzZWQuCi0gVGhlIHBhbmVsIHBhcmtzIGl0c2VsZiBuZXh0IHRvIHRoZSBtb3VzZSBjdXJzb3IgYW5kIHN0YXlzIGluc2lkZSB0aGUgdmlzaWJsZSBzY3JlZW4gYXJlYS4KLSBXaGVuIGhpZGRlbiwgdGhlIHByb2Nlc3MgdHJpbXMgaXRzIHdvcmtpbmcgc2V0IHRvIHN0YXkgbGlnaHQgb24gbWVtb3J5LgotIFRlbXBsYXRlLCB0cmFuc2ZlciwgS0IsIGFuZCBkcml2ZSBkYXRhIGlzIGNhY2hlZCBsb2NhbGx5IGFuZCByZWZyZXNoZWQgb24gb3Blbiwgc28gdGhlIHBhbmVsIGlzIGZhc3QgZXZlbiBvbiBhIGJ1c3kgc2hpZnQuCgojIyBQcm9qZWN0IHN0cnVjdHVyZQoKYGBgClNEQ29tcGFuaW9uLwrinIUgMDEtU1RBUlQudmJzICAgICAgICAgICMgU2lsZW50IGxhdW5jaGVyIChkb3VibGUtY2xpY2sgdG8gc3RhcnQpCuKciCBjb21wYW5pb24ucHMxICAgICAgICAgIyBNYXN0ZXIgb3JjaGVzdHJhdG9yOiBob3RrZXksIG5hdmlnYXRpb24sIGV4aXQK4pyIgdGhlbWUuY2ZnICAgICAgICAgICAgIyBTYXZlZCB0aGVtZSBuYW1lIChkZWZhdWx0OiBDeWJlckxpbWUpCuKciCBjb3JlLwrinIUgICBXaW4zMi5wczEgICAgICAgIyBXaW4zMiBBUEk6IGdsb2JhbCBob3RrZXkgcmVjZWl2ZXIK4pyIICAgTWVtb3J5LnBzMSAgICAgICAjIFdvcmtpbmctc2V0IHRyaW1taW5nCuKciAgIENsaXBib2FyZC5wczEgICAgIyBDbGlwYm9hcmQgaGVscGVycwrinIUgICBDYWNoZS5wczEgICAgICAgICMgTG9jYWwgZGF0YSBjYWNoaW5nCuKciAgIFRoZW1lLnBzMSAgICAgICAgIyBUaGVtZSBlbmdpbmUgKDEwIHNraW5zKQrinIUgdWkvCuKciAgIENvbnRyb2xzLnBzMSAgICAgIyBTaGFyZWQgVUlpIGhlbHBlcnMK4pyIICAgTWFpbkZvcm0ucHMxICAgICAjIE1haW4gcGFuZWw6IHRlbXBsYXRlcyArIHRpbWV6b25lIGNsb2NrcwrinIUgICBQaW5nRm9ybS5wczEgICAgICMgUGluZyB0b29sCuKciAgIFRyYW5zZmVyc0Zvcm0ucHMxICMgVHJhbnNmZXIgdGFyZ2V0cwrinIUgIEtic0Zvcm0ucHMxICAgICAgIyBLbm93bGVkZ2UgYmFzZSBudW1iZXJzCuKciAgIERyaXZlc0Zvcm0ucHMxICAgICMgTmV0d29yayBkcml2ZXMgKFVOQyBwYXRocykK4pyIICBQYXNzd29yZEZvcm0ucHMxICAjIFBhc3N3b3JkIGdlbmVyYXRvcgpgYGAKCiMjIE5vdGVzCgotIEJ1aWx0IHdpdGggQUktYXNzaXN0ZWQgUG93ZXJTaGVsbCBzY3JpcHRpbmcgYXMgYSBwZXJzb25hbCBwcm9kdWN0aXZpdHkgdG9vbCBmb3IgZGFpbHkgU2VydmljZSBEZXNrIHdvcmsuCi0gWW91ciB0ZW1wbGF0ZXMgYW5kIGxpc3RzIGFyZSB5b3VycyDigJQgdGhlIHRvb2wga2VlcHMgZXZlcnl0aGluZyBsb2NhbCBhbmQgc2VuZHMgbm90aGluZyBhbnl3aGVyZS4KLSBJZiBGOCBkb2VzIG5vdCByZXNwb25kLCBjaGVjayBUYXNrIE1hbmFnZXIgZm9yIGEgc3R1Y2sgYHBvd2Vyc2hlbGwuZXhlYCBwcm9jZXNzLCBlbmQgaXQsIGFuZCBsYXVuY2ggYWdhaW4uCg==
+# SD Companion
+
+A lightweight, always-at-hand companion panel for Service Desk agents. Press **F8** anywhere and a small floating panel appears next to your mouse cursor with your ticket templates, timezone clocks, and one-click tools — no alt-tabbing, no digging through docs.
+
+## What it does
+
+- **Ticket templates** — your most-used responses one click away, refreshed from cache every time the panel opens.
+- **Timezone clocks** — live clocks for the zones you support, so you always know what time it is on the other side.
+- **Ping** — quick connectivity checks without opening a terminal.
+- **Transfers** — searchable list of transfer targets; click a row to copy the destination.
+- **Knowledge Base** — searchable KB list; click a row to copy the KB number.
+- **Network drives** — searchable drive list; click a row to copy the UNC path.
+- **Password generator** — one-click temporary passwords.
+- **Themes** — 10 built-in skins. Double-click the panel to cycle, right-click to pick one. Your choice is saved in `theme.cfg`.
+
+## Quick start
+
+Requirements: Windows 10/11 with Windows PowerShell 5.1 and .NET Framework (WinForms is built in).
+
+1. Clone or download this repository.
+2. Double-click `01-START.vbs` — it launches the companion hidden in the background.
+3. Press **F8** to show or hide the panel. Press **F8** again while a sub-window is open to close it.
+4. Click the Exit button (or close from any sub-window) to quit cleanly.
+
+Or run it directly from PowerShell:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\companion.ps1
+```
+
+## How it works
+
+- A single instance is enforced with a named mutex — launching it twice shows a friendly notice instead of a second copy.
+- The **F8** hotkey is registered globally through the Win32 API, so it works while any application is focused.
+- The panel parks itself next to the mouse cursor and stays inside the visible screen area.
+- When hidden, the process trims its working set to stay light on memory.
+- Template, transfer, KB, and drive data is cached locally and refreshed on open, so the panel is fast even on a busy shift.
+
+## Project structure
+
+```
+SDCompanion/
+├── 01-START.vbs          # Silent launcher (double-click to start)
+├── companion.ps1         # Master orchestrator: hotkey, navigation, exit
+├── theme.cfg             # Saved theme name (default: CyberLime)
+├── core/
+│   ├── Win32.ps1         # Win32 API: global hotkey receiver
+│   ├── Memory.ps1        # Working-set trimming
+│   ├── Clipboard.ps1     # Clipboard helpers
+│   ├── Cache.ps1         # Local data caching
+│   └── Theme.ps1         # Theme engine (10 skins)
+└── ui/
+    ├── Controls.ps1      # Shared UI helpers
+    ├── MainForm.ps1      # Main panel: templates + timezone clocks
+    ├── PingForm.ps1      # Ping tool
+    ├── TransfersForm.ps1 # Transfer targets
+    ├── KbsForm.ps1       # Knowledge base numbers
+    ├── DrivesForm.ps1    # Network drives (UNC paths)
+    └── PasswordForm.ps1  # Password generator
+```
+
+## Notes
+
+- Built with AI-assisted PowerShell scripting as a personal productivity tool for daily Service Desk work.
+- Your templates and lists are yours — the tool keeps everything local and sends nothing anywhere.
+- If F8 does not respond, check Task Manager for a stuck `powershell.exe` process, end it, and launch again.
