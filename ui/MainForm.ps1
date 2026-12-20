@@ -1,366 +1,597 @@
 ﻿# ==============================================================================
 # Module: ui/MainForm.ps1
-# Purpose: Compact 2-column launcher dock, US timezone clocks, and quick tools
+# Purpose: Symmetric 2x2 dock, short labels, 1..0 hotkeys, auto-hide & history
 # ==============================================================================
 
-$form = New-Object System.Windows.Forms.Form
-$form.Text = "SD Companion"
-$form.FormBorderStyle = [System.Windows.Forms.FormBorderStyle]::None
-$form.StartPosition = [System.Windows.Forms.FormStartPosition]::Manual
-$form.BackColor = [System.Drawing.Color]::FromArgb(30, 41, 59)
-$form.TopMost = $true
-$form.ShowInTaskbar = $false
-$form.AutoSize = $true
-$form.AutoSizeMode = [System.Windows.Forms.AutoSizeMode]::GrowAndShrink
-$form.Padding = New-Object System.Windows.Forms.Padding(4)
-Enable-DoubleBuffering $form
+function New-MainView {
+    param(
+        [Parameter(Mandatory = $true)][string]$BaseDir,
+        [Parameter(Mandatory = $true)][scriptblock]$OnExit,
+        [Parameter(Mandatory = $true)][scriptblock]$OnOpenPing,
+        [Parameter(Mandatory = $true)][scriptblock]$OnOpenXfer,
+        [Parameter(Mandatory = $true)][scriptblock]$OnOpenKb,
+        [Parameter(Mandatory = $true)][scriptblock]$OnOpenDrive,
+        [Parameter(Mandatory = $true)][scriptblock]$OnOpenPwd,
+        [Parameter(Mandatory = $true)][scriptblock]$OnOpenCmd,
+        [Parameter(Mandatory = $true)][scriptblock]$OnOpenLinks,
+        [Parameter(Mandatory = $true)][scriptblock]$OnTimer,
+        [Parameter(Mandatory = $true)][scriptblock]$IsSubFormVisible,
+        [scriptblock]$IsTimerRunning = $null,
+        [scriptblock]$IsPingRunning  = $null
+    )
 
-$mainLayout = New-Object System.Windows.Forms.FlowLayoutPanel
-$mainLayout.FlowDirection = [System.Windows.Forms.FlowDirection]::LeftToRight
-$mainLayout.AutoSize = $true
-$mainLayout.AutoSizeMode = [System.Windows.Forms.AutoSizeMode]::GrowAndShrink
-$mainLayout.WrapContents = $false
-Enable-DoubleBuffering $mainLayout
-$form.Controls.Add($mainLayout)
+    $themeOrder = $script:ThemeOrder
+    $themes     = $script:Themes
+    $cacheState = $script:CacheState
 
-# Left Column (Templates T1-T8 + EDIT + Exit)
-$colLeft = New-Object System.Windows.Forms.FlowLayoutPanel
-$colLeft.FlowDirection = [System.Windows.Forms.FlowDirection]::TopDown
-$colLeft.AutoSize = $true
-$colLeft.AutoSizeMode = [System.Windows.Forms.AutoSizeMode]::GrowAndShrink
-$colLeft.WrapContents = $false
-$colLeft.Margin = New-Object System.Windows.Forms.Padding(0)
-Enable-DoubleBuffering $colLeft
-$mainLayout.Controls.Add($colLeft)
+    $form = New-Object System.Windows.Forms.Form
+    $form.Text = "SD Companion"
+    $form.FormBorderStyle = [System.Windows.Forms.FormBorderStyle]::None
+    $form.StartPosition = [System.Windows.Forms.FormStartPosition]::Manual
+    $form.BackColor = [System.Drawing.Color]::FromArgb(30, 41, 59)
+    $form.TopMost = $true
+    $form.ShowInTaskbar = $false
+    $form.AutoSize = $true
+    $form.AutoSizeMode = [System.Windows.Forms.AutoSizeMode]::GrowAndShrink
+    $form.Padding = New-Object System.Windows.Forms.Padding(4)
+    Enable-DoubleBuffering $form
 
-# Right Column (US ZONES + OUTAGE + PING + XFER + KB + DRIVE + PASS)
-$colRight = New-Object System.Windows.Forms.FlowLayoutPanel
-$colRight.FlowDirection = [System.Windows.Forms.FlowDirection]::TopDown
-$colRight.AutoSize = $true
-$colRight.AutoSizeMode = [System.Windows.Forms.AutoSizeMode]::GrowAndShrink
-$colRight.WrapContents = $false
-$colRight.BackColor = [System.Drawing.Color]::FromArgb(15, 23, 42)
-$colRight.Padding = New-Object System.Windows.Forms.Padding(3)
-$colRight.Margin = New-Object System.Windows.Forms.Padding(4, 0, 0, 0)
-Enable-DoubleBuffering $colRight
-$mainLayout.Controls.Add($colRight)
+    $mainLayout = New-Object System.Windows.Forms.TableLayoutPanel
+    $mainLayout.ColumnCount = 2
+    $mainLayout.RowCount = 3
+    $mainLayout.AutoSize = $true
+    $mainLayout.AutoSizeMode = [System.Windows.Forms.AutoSizeMode]::GrowAndShrink
+    $mainLayout.Margin = New-Object System.Windows.Forms.Padding(0)
+    $mainLayout.Padding = New-Object System.Windows.Forms.Padding(0)
+    [void]$mainLayout.ColumnStyles.Add((New-Object System.Windows.Forms.ColumnStyle([System.Windows.Forms.SizeType]::AutoSize)))
+    [void]$mainLayout.ColumnStyles.Add((New-Object System.Windows.Forms.ColumnStyle([System.Windows.Forms.SizeType]::AutoSize)))
+    [void]$mainLayout.RowStyles.Add((New-Object System.Windows.Forms.RowStyle([System.Windows.Forms.SizeType]::AutoSize)))
+    [void]$mainLayout.RowStyles.Add((New-Object System.Windows.Forms.RowStyle([System.Windows.Forms.SizeType]::AutoSize)))
+    [void]$mainLayout.RowStyles.Add((New-Object System.Windows.Forms.RowStyle([System.Windows.Forms.SizeType]::AutoSize)))
+    Enable-DoubleBuffering $mainLayout
+    $form.Controls.Add($mainLayout)
 
-$toolTip = New-Object System.Windows.Forms.ToolTip
-$toolTip.AutoPopDelay = 7000
-$toolTip.InitialDelay = 150
+    $colLeft = New-Object System.Windows.Forms.FlowLayoutPanel
+    $colLeft.FlowDirection = [System.Windows.Forms.FlowDirection]::TopDown
+    $colLeft.AutoSize = $true
+    $colLeft.AutoSizeMode = [System.Windows.Forms.AutoSizeMode]::GrowAndShrink
+    $colLeft.WrapContents = $false
+    $colLeft.Dock = [System.Windows.Forms.DockStyle]::Fill
+    $colLeft.BackColor = [System.Drawing.Color]::FromArgb(15, 23, 42)
+    $colLeft.Padding = New-Object System.Windows.Forms.Padding(4)
+    $colLeft.Margin = New-Object System.Windows.Forms.Padding(0, 0, 2, 0)
+    Enable-DoubleBuffering $colLeft
+    $mainLayout.Controls.Add($colLeft, 0, 0)
 
-# --- THEME CONTEXT MENU & SHORTCUT (10 CURATED SKINS) ---
-$themeContextMenu = New-Object System.Windows.Forms.ContextMenuStrip
+    $colRight = New-Object System.Windows.Forms.FlowLayoutPanel
+    $colRight.FlowDirection = [System.Windows.Forms.FlowDirection]::TopDown
+    $colRight.AutoSize = $true
+    $colRight.AutoSizeMode = [System.Windows.Forms.AutoSizeMode]::GrowAndShrink
+    $colRight.WrapContents = $false
+    $colRight.Dock = [System.Windows.Forms.DockStyle]::Fill
+    $colRight.BackColor = [System.Drawing.Color]::FromArgb(15, 23, 42)
+    $colRight.Padding = New-Object System.Windows.Forms.Padding(4)
+    $colRight.Margin = New-Object System.Windows.Forms.Padding(2, 0, 0, 0)
+    Enable-DoubleBuffering $colRight
+    $mainLayout.Controls.Add($colRight, 1, 0)
 
-function Build-ThemeMenu {
-    $themeContextMenu.Items.Clear()
-    $hdr = $themeContextMenu.Items.Add("Visual Skins (10 Available)")
-    $hdr.Enabled = $false
-    $themeContextMenu.Items.Add("-")
+    $toolTip = New-Object System.Windows.Forms.ToolTip
+    $toolTip.AutoPopDelay = 7000
+    $toolTip.InitialDelay = 150
 
-    foreach ($tKey in $global:ThemeOrder) {
-        if ($global:Themes.ContainsKey($tKey)) {
-            $tObj = $global:Themes[$tKey]
-            $item = $themeContextMenu.Items.Add($tObj.Name)
-            $item.Tag = $tKey
-            if ($tKey -eq $global:CurrentTheme) {
-                $item.Checked = $true
+    $themeContextMenu = New-Object System.Windows.Forms.ContextMenuStrip
+    $historyMenu = New-Object System.Windows.Forms.ContextMenuStrip
+
+    $timer = New-Object System.Windows.Forms.Timer
+    $timer.Interval = 10000
+
+    $clockTimer = New-Object System.Windows.Forms.Timer
+    $clockTimer.Interval = 15000
+
+    # Quick auto-hide timer after copying (280ms so user sees "Copied!" flash)
+    $autoHideTimer = New-Object System.Windows.Forms.Timer
+    $autoHideTimer.Interval = 280
+
+    $tzHeaderRef = @{ Label = $null }
+    $onToggleTestMode = {
+        param($s, $e)
+        $next = -not (Get-IsTestMode)
+        Set-TestMode $next
+        $s.Checked = $next
+        if ($tzHeaderRef.Label) {
+            $tzHeaderRef.Label.Text = if ($next) { "TEST MODE" } else { "US ZONES" }
+        }
+        if ($next) {
+            $timer.Stop()
+            $autoHideTimer.Stop()
+        } elseif ($form.Visible) {
+            $timer.Stop()
+            $timer.Start()
+        }
+    }.GetNewClosure()
+
+    $buildThemeMenu = $null
+    $buildThemeMenu = {
+        $themeContextMenu.Items.Clear()
+        $hdr = $themeContextMenu.Items.Add("Visual Skins (10 Available)")
+        $hdr.Enabled = $false
+        [void]$themeContextMenu.Items.Add("-")
+
+        foreach ($tKey in $themeOrder) {
+            if ($themes.ContainsKey($tKey)) {
+                $tObj = $themes[$tKey]
+                $item = $themeContextMenu.Items.Add($tObj.Name)
+                $item.Tag = $tKey
+                if ($tKey -eq (Get-CurrentTheme)) { $item.Checked = $true }
+                $item.Add_Click({
+                    param($s, $e)
+                    Apply-Theme $s.Tag
+                })
             }
-            $item.Add_Click({
-                param($s, $e)
-                Apply-Theme $s.Tag
-                Build-ThemeMenu
-            })
         }
-    }
-}
-Build-ThemeMenu
 
-$form.ContextMenuStrip = $themeContextMenu
-$colLeft.ContextMenuStrip = $themeContextMenu
-$colRight.ContextMenuStrip = $themeContextMenu
+        [void]$themeContextMenu.Items.Add("-")
+        $testItem = $themeContextMenu.Items.Add("Test Mode (No Auto-Hide)")
+        $testItem.Checked = (Get-IsTestMode)
+        $testItem.Add_Click($onToggleTestMode)
+    }.GetNewClosure()
+    & $buildThemeMenu
 
-# 10s Inactivity Timer for Main Dock
-$timer = New-Object System.Windows.Forms.Timer
-$timer.Interval = 10000
-$timer.Add_Tick({
-    $timer.Stop()
-    $form.Visible = $false
-    Trim-ProcessMemory
-})
+    $form.ContextMenuStrip = $themeContextMenu
+    $colLeft.ContextMenuStrip = $themeContextMenu
+    $colRight.ContextMenuStrip = $themeContextMenu
 
-# Template Buttons T1 to T8
-$btnTemplateList = @{}
-for ($i = 1; $i -le 8; $i++) {
-    $btn = New-Object System.Windows.Forms.Button
-    $btn.Text = "T$i"
-    $btn.Width = 65
-    $btn.Height = 28
-    $btn.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
-    $btn.FlatAppearance.BorderSize = 0
-    $btn.BackColor = [System.Drawing.Color]::FromArgb(51, 65, 85)
-    $btn.ForeColor = [System.Drawing.Color]::White
-    $btn.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold)
-    $btn.Cursor = [System.Windows.Forms.Cursors]::Hand
-    $btn.Margin = New-Object System.Windows.Forms.Padding(1, 2, 1, 2)
 
-    $btn.Add_Click({
-        param($sender, $e)
-        if ($sender.Tag) {
-            Set-ClipboardSingleSpaced $sender.Tag
+    $flashTimer = New-Object System.Windows.Forms.Timer
+    $flashTimer.Interval = 850
+    $flashState = @{ Button = $null; OrigText = "" }
+    $flashTimer.Add_Tick({
+        $flashTimer.Stop()
+        if ($flashState.Button -and -not $flashState.Button.IsDisposed) {
+            $flashState.Button.Text = $flashState.OrigText
+        }
+        $flashState.Button = $null
+    }.GetNewClosure())
+
+    $autoHideTimer.Add_Tick({
+        $autoHideTimer.Stop()
+        if (Get-IsTestMode) {
+            $flashTimer.Stop()
+            if ($flashState.Button -and -not $flashState.Button.IsDisposed) {
+                $flashState.Button.Text = $flashState.OrigText
+            }
+            $flashState.Button = $null
+            return
         }
         $timer.Stop()
-        $timer.Start()
-    })
+        $clockTimer.Stop()
+        $flashTimer.Stop()
+        if ($flashState.Button -and -not $flashState.Button.IsDisposed) {
+            $flashState.Button.Text = $flashState.OrigText
+        }
+        $flashState.Button = $null
+        $form.Visible = $false
+        Trim-ProcessMemory
+    }.GetNewClosure())
 
-    $colLeft.Controls.Add($btn)
-    $btnTemplateList[$i] = $btn
-}
+    $flashAndAutoHide = {
+        param($btn)
+        if ($flashState.Button -and -not $flashState.Button.IsDisposed) {
+            $flashState.Button.Text = $flashState.OrigText
+        }
+        $flashState.Button = $btn
+        $flashState.OrigText = $btn.Text
+        $btn.Text = "Copied!"
+        $flashTimer.Stop()
+        $flashTimer.Start()
+        $autoHideTimer.Stop()
+        $autoHideTimer.Start()
+    }.GetNewClosure()
 
-# EDIT Button
-$btnEdit = New-Object System.Windows.Forms.Button
-$btnEdit.Text = "EDIT"
-$btnEdit.Width = 65
-$btnEdit.Height = 24
-$btnEdit.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
-$btnEdit.FlatAppearance.BorderSize = 0
-$btnEdit.BackColor = [System.Drawing.Color]::FromArgb(217, 119, 6)
-$btnEdit.ForeColor = [System.Drawing.Color]::White
-$btnEdit.Font = New-Object System.Drawing.Font("Segoe UI", 8, [System.Drawing.FontStyle]::Bold)
-$btnEdit.Cursor = [System.Windows.Forms.Cursors]::Hand
-$btnEdit.Margin = New-Object System.Windows.Forms.Padding(1, 4, 1, 2)
-$toolTip.SetToolTip($btnEdit, "Open templates file to edit")
+    $btnFontBold = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold)
+    $btnFontMed  = New-Object System.Drawing.Font("Segoe UI", 8, [System.Drawing.FontStyle]::Bold)
+    $btnFontSm   = New-Object System.Drawing.Font("Segoe UI", 7.5, [System.Drawing.FontStyle]::Bold)
 
-$btnEdit.Add_Click({
-    $timer.Stop()
-    $form.Visible = $false
-    if (-not (Test-Path $global:templateFile)) {
-        [System.IO.File]::WriteAllText($global:templateFile, "[01] Template Title`r`nType your template here...", [System.Text.Encoding]::UTF8)
+    $btnTemplateList = @{}
+    foreach ($i in 1..10) {
+        $btn = New-FlatButton -Text "T$i" -Width 74 -Height 27 -Font $btnFontBold
+        $btn.Margin = New-Object System.Windows.Forms.Padding(0, 1, 0, 2)
+        $btn.Add_Click({
+            param($sender, $e)
+            if ($sender.Tag) {
+                if (Set-ClipboardSingleSpaced $sender.Tag) {
+                    $joined = $sender.Tag -join "`r`n"
+                    [SDTool.ClipboardHistory]::Add($sender.Text, $joined, $sender.Tag, $true)
+                    & $flashAndAutoHide $sender
+                }
+            } else {
+                $timer.Stop()
+                $clockTimer.Stop()
+                $form.Visible = $false
+                [void](Open-SafeTextEditor -BaseDir $BaseDir -FilePath $cacheState.TemplateFile -DefaultContent "[01|Tag] Template Title`r`nType your template here...")
+                Trim-ProcessMemory
+            }
+        }.GetNewClosure())
+        $colLeft.Controls.Add($btn)
+        $btnTemplateList[$i] = $btn
     }
-    [System.Diagnostics.Process]::Start("notepad.exe", $global:templateFile)
-    Trim-ProcessMemory
-})
-$colLeft.Controls.Add($btnEdit)
 
-# Exit Button
-$btnExit = New-Object System.Windows.Forms.Button
-$btnExit.Text = "X Exit"
-$btnExit.Width = 65
-$btnExit.Height = 22
-$btnExit.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
-$btnExit.FlatAppearance.BorderSize = 0
-$btnExit.BackColor = [System.Drawing.Color]::FromArgb(185, 28, 28)
-$btnExit.ForeColor = [System.Drawing.Color]::White
-$btnExit.Font = New-Object System.Drawing.Font("Segoe UI", 7.5, [System.Drawing.FontStyle]::Bold)
-$btnExit.Cursor = [System.Windows.Forms.Cursors]::Hand
-$btnExit.Margin = New-Object System.Windows.Forms.Padding(1, 2, 1, 1)
-$toolTip.SetToolTip($btnExit, "Completely exit the program")
-$colLeft.Controls.Add($btnExit)
+    # Compact [-][+] template count stepper (74px total width)
+    $pnlTplStep = New-Object System.Windows.Forms.FlowLayoutPanel
+    $pnlTplStep.FlowDirection = [System.Windows.Forms.FlowDirection]::LeftToRight
+    $pnlTplStep.AutoSize = $true
+    $pnlTplStep.AutoSizeMode = [System.Windows.Forms.AutoSizeMode]::GrowAndShrink
+    $pnlTplStep.WrapContents = $false
+    $pnlTplStep.Margin = New-Object System.Windows.Forms.Padding(0, 4, 0, 1)
 
-# --- RIGHT COLUMN: US ZONES & SPECIAL TOOLS ---
-$lblTzHeader = New-Object System.Windows.Forms.Label
-$lblTzHeader.Text = "US ZONES"
-$lblTzHeader.Font = New-Object System.Drawing.Font("Segoe UI", 7, [System.Drawing.FontStyle]::Bold)
-$lblTzHeader.ForeColor = [System.Drawing.Color]::FromArgb(148, 163, 184)
-$lblTzHeader.TextAlign = [System.Drawing.ContentAlignment]::MiddleCenter
-$lblTzHeader.Size = New-Object System.Drawing.Size(74, 16)
-$lblTzHeader.ContextMenuStrip = $themeContextMenu
-$lblTzHeader.Cursor = [System.Windows.Forms.Cursors]::Hand
-$lblTzHeader.Add_DoubleClick({ Cycle-NextTheme; Build-ThemeMenu })
-$toolTip.SetToolTip($lblTzHeader, "US Timezones`nDouble-click to cycle themes (10 Skins)`nRight-click to select a specific skin")
-$colRight.Controls.Add($lblTzHeader)
+    $btnTplMinus = New-FlatButton -Text "-" -Width 36 -Height 22 -Font $btnFontMed
+    $btnTplMinus.Margin = New-Object System.Windows.Forms.Padding(0)
+    $toolTip.SetToolTip($btnTplMinus, "Hide last template slot (min 1)")
 
-$tzInfoList = @(
-    @{ Code = "ET"; Id = "Eastern Standard Time";  Desc = "Eastern Time (New York / FL / Malvern)" },
-    @{ Code = "CT"; Id = "Central Standard Time";  Desc = "Central Time (Chicago / Texas)" },
-    @{ Code = "MT"; Id = "Mountain Standard Time"; Desc = "Mountain Time (Denver)" },
-    @{ Code = "PT"; Id = "Pacific Standard Time";  Desc = "Pacific Time (Los Angeles / WA)" }
-)
+    $btnTplPlus = New-FlatButton -Text "+" -Width 36 -Height 22 -Font $btnFontMed
+    $btnTplPlus.Margin = New-Object System.Windows.Forms.Padding(2, 0, 0, 0)
+    $toolTip.SetToolTip($btnTplPlus, "Show another template slot (max 10)")
 
-$tzButtons = @{}
-foreach ($tz in $tzInfoList) {
-    $btnTz = New-Object System.Windows.Forms.Button
-    $btnTz.Text = "$($tz.Code): --:--"
-    $btnTz.Width = 74
-    $btnTz.Height = 26
-    $btnTz.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
-    $btnTz.FlatAppearance.BorderSize = 0
-    $btnTz.BackColor = [System.Drawing.Color]::FromArgb(30, 41, 59)
-    $btnTz.ForeColor = [System.Drawing.Color]::FromArgb(56, 189, 248)
-    $btnTz.Font = New-Object System.Drawing.Font("Consolas", 7.5, [System.Drawing.FontStyle]::Bold)
-    $btnTz.Cursor = [System.Windows.Forms.Cursors]::Hand
-    $btnTz.Margin = New-Object System.Windows.Forms.Padding(0, 2, 0, 2)
-    $btnTz.Tag = $tz
-    $toolTip.SetToolTip($btnTz, "$($tz.Desc)`nClick to copy time and zone")
+    $pnlTplStep.Controls.Add($btnTplMinus)
+    $pnlTplStep.Controls.Add($btnTplPlus)
+    $colLeft.Controls.Add($pnlTplStep)
 
-    $btnTz.Add_Click({
-        param($sender, $e)
-        $tzData = $sender.Tag
-        $nowUtc = [System.DateTime]::UtcNow
-        $tZone = [System.TimeZoneInfo]::FindSystemTimeZoneById($tzData.Id)
-        $localTime = [System.TimeZoneInfo]::ConvertTimeFromUtc($nowUtc, $tZone)
-        $timeStr = $localTime.ToString("HH:mm") + " " + $tzData.Code
-        Set-SafeClipboardText $timeStr
+    # Row 1 Footer: TIMER (col 0) & HIST (col 1)
+    $btnTimer = New-FlatButton -Text "TIMER" -Width 74 -Height 22 -Font $btnFontSm `
+        -BackColor ([System.Drawing.Color]::FromArgb(30, 41, 59)) `
+        -ForeColor ([System.Drawing.Color]::FromArgb(148, 163, 184))
+    $btnTimer.Anchor = [System.Windows.Forms.AnchorStyles]::None
+    $btnTimer.Margin = New-Object System.Windows.Forms.Padding(4, 5, 6, 2)
+    $toolTip.SetToolTip($btnTimer, "Wait Timer & No Dead Air clock")
+    $btnTimer.Add_Click({
         $timer.Stop()
-        $timer.Start()
-    })
+        $clockTimer.Stop()
+        $form.Visible = $false
+        & $OnTimer
+    }.GetNewClosure())
+    $mainLayout.Controls.Add($btnTimer, 0, 1)
 
-    $colRight.Controls.Add($btnTz)
-    $tzButtons[$tz.Code] = $btnTz
-}
+    $btnHist = New-FlatButton -Text "HIST (0)" -Width 74 -Height 22 -Font $btnFontSm `
+        -BackColor ([System.Drawing.Color]::FromArgb(30, 41, 59)) `
+        -ForeColor ([System.Drawing.Color]::FromArgb(148, 163, 184))
+    $btnHist.Anchor = [System.Windows.Forms.AnchorStyles]::None
+    $btnHist.Margin = New-Object System.Windows.Forms.Padding(6, 5, 4, 2)
+    $toolTip.SetToolTip($btnHist, "Recent items copied from Companion (max 5, excludes passwords)")
+    $mainLayout.Controls.Add($btnHist, 1, 1)
 
-# OUTAGE Button (KB0012694)
-$btnOutage = New-Object System.Windows.Forms.Button
-$btnOutage.Text = "OUTAGE"
-$btnOutage.Width = 74
-$btnOutage.Height = 28
-$btnOutage.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
-$btnOutage.FlatAppearance.BorderSize = 0
-$btnOutage.BackColor = [System.Drawing.Color]::FromArgb(234, 179, 8)
-$btnOutage.ForeColor = [System.Drawing.Color]::FromArgb(15, 23, 42)
-$btnOutage.Font = New-Object System.Drawing.Font("Segoe UI", 7.5, [System.Drawing.FontStyle]::Bold)
-$btnOutage.Cursor = [System.Windows.Forms.Cursors]::Hand
-$btnOutage.Margin = New-Object System.Windows.Forms.Padding(0, 6, 0, 2)
-$toolTip.SetToolTip($btnOutage, "Outage Diagnostic Template (KB0012694)")
+    # Row 2 Footer (Always bottom-most): EDIT (col 0) & X Exit (col 1)
+    $btnEdit = New-FlatButton -Text "EDIT" -Width 74 -Height 24 -Font $btnFontMed
+    $btnEdit.Anchor = [System.Windows.Forms.AnchorStyles]::None
+    $btnEdit.Margin = New-Object System.Windows.Forms.Padding(4, 2, 6, 2)
+    $toolTip.SetToolTip($btnEdit, "Open templates file to edit`nTip: Use [01|Short] Title for button labels")
+    $btnEdit.Add_Click({
+        $timer.Stop()
+        $clockTimer.Stop()
+        $form.Visible = $false
+        [void](Open-SafeTextEditor -BaseDir $BaseDir -FilePath $cacheState.TemplateFile -DefaultContent "[01|Tag] Template Title`r`nType your template here...")
+        Trim-ProcessMemory
+    }.GetNewClosure())
+    $mainLayout.Controls.Add($btnEdit, 0, 2)
 
-$btnOutage.Add_Click({
-    param($sender, $e)
-    if ($sender.Tag) {
-        Set-ClipboardSingleSpaced $sender.Tag
-    }
-    $timer.Stop()
-    $timer.Start()
-})
-$colRight.Controls.Add($btnOutage)
+    $btnExit = New-FlatButton -Text "X Exit" -Width 74 -Height 24 -Font $btnFontSm
+    $btnExit.Anchor = [System.Windows.Forms.AnchorStyles]::None
+    $btnExit.Margin = New-Object System.Windows.Forms.Padding(6, 2, 4, 2)
+    $toolTip.SetToolTip($btnExit, "Completely exit the program")
+    $btnExit.Add_Click($OnExit)
+    $mainLayout.Controls.Add($btnExit, 1, 2)
 
-# PING Button (KB0019925)
-$btnPing = New-Object System.Windows.Forms.Button
-$btnPing.Text = "PING"
-$btnPing.Width = 74
-$btnPing.Height = 28
-$btnPing.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
-$btnPing.FlatAppearance.BorderSize = 0
-$btnPing.BackColor = [System.Drawing.Color]::FromArgb(14, 116, 144)
-$btnPing.ForeColor = [System.Drawing.Color]::White
-$btnPing.Font = New-Object System.Drawing.Font("Segoe UI", 8, [System.Drawing.FontStyle]::Bold)
-$btnPing.Cursor = [System.Windows.Forms.Cursors]::Hand
-$btnPing.Margin = New-Object System.Windows.Forms.Padding(0, 2, 0, 2)
-$toolTip.SetToolTip($btnPing, "Network Diagnostics (WAN, LAN, Gateway)")
-$colRight.Controls.Add($btnPing)
-
-# XFER Button (KB0015053)
-$btnXfer = New-Object System.Windows.Forms.Button
-$btnXfer.Text = "XFER"
-$btnXfer.Width = 74
-$btnXfer.Height = 28
-$btnXfer.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
-$btnXfer.FlatAppearance.BorderSize = 0
-$btnXfer.BackColor = [System.Drawing.Color]::FromArgb(124, 58, 237)
-$btnXfer.ForeColor = [System.Drawing.Color]::White
-$btnXfer.Font = New-Object System.Drawing.Font("Segoe UI", 8, [System.Drawing.FontStyle]::Bold)
-$btnXfer.Cursor = [System.Windows.Forms.Cursors]::Hand
-$btnXfer.Margin = New-Object System.Windows.Forms.Padding(0, 2, 0, 2)
-$toolTip.SetToolTip($btnXfer, "Transfer Directory (KB0015053)")
-$colRight.Controls.Add($btnXfer)
-
-# KB Button
-$btnKb = New-Object System.Windows.Forms.Button
-$btnKb.Text = "KB"
-$btnKb.Width = 74
-$btnKb.Height = 28
-$btnKb.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
-$btnKb.FlatAppearance.BorderSize = 0
-$btnKb.BackColor = [System.Drawing.Color]::FromArgb(5, 150, 105)
-$btnKb.ForeColor = [System.Drawing.Color]::White
-$btnKb.Font = New-Object System.Drawing.Font("Segoe UI", 8, [System.Drawing.FontStyle]::Bold)
-$btnKb.Cursor = [System.Windows.Forms.Cursors]::Hand
-$btnKb.Margin = New-Object System.Windows.Forms.Padding(0, 2, 0, 2)
-$toolTip.SetToolTip($btnKb, "Top Knowledge Base Articles Quick Lookup")
-$colRight.Controls.Add($btnKb)
-
-# DRIVE Button (KB0042666)
-$btnDrive = New-Object System.Windows.Forms.Button
-$btnDrive.Text = "DRIVE"
-$btnDrive.Width = 74
-$btnDrive.Height = 28
-$btnDrive.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
-$btnDrive.FlatAppearance.BorderSize = 0
-$btnDrive.BackColor = [System.Drawing.Color]::FromArgb(2, 132, 199)
-$btnDrive.ForeColor = [System.Drawing.Color]::White
-$btnDrive.Font = New-Object System.Drawing.Font("Segoe UI", 8, [System.Drawing.FontStyle]::Bold)
-$btnDrive.Cursor = [System.Windows.Forms.Cursors]::Hand
-$btnDrive.Margin = New-Object System.Windows.Forms.Padding(0, 2, 0, 2)
-$toolTip.SetToolTip($btnDrive, "Network Drive Mapping Paths (KB0042666)")
-$colRight.Controls.Add($btnDrive)
-
-# PASS Button (CSPRNG Password Generator)
-$btnPwd = New-Object System.Windows.Forms.Button
-$btnPwd.Text = "PASS"
-$btnPwd.Width = 74
-$btnPwd.Height = 28
-$btnPwd.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
-$btnPwd.FlatAppearance.BorderSize = 0
-$btnPwd.BackColor = [System.Drawing.Color]::FromArgb(219, 39, 119)
-$btnPwd.ForeColor = [System.Drawing.Color]::White
-$btnPwd.Font = New-Object System.Drawing.Font("Segoe UI", 8, [System.Drawing.FontStyle]::Bold)
-$btnPwd.Cursor = [System.Windows.Forms.Cursors]::Hand
-$btnPwd.Margin = New-Object System.Windows.Forms.Padding(0, 2, 0, 2)
-$toolTip.SetToolTip($btnPwd, "Secure Password Generator (CSPRNG 11-30 chars + ICAO/NATO)")
-$colRight.Controls.Add($btnPwd)
-
-function Refresh-TemplateButtons {
-    for ($i = 1; $i -le 8; $i++) {
-        $btn = $btnTemplateList[$i]
-        if ($global:Templates.ContainsKey($i)) {
-            $item = $global:Templates[$i]
-            $btn.Tag = $item.Lines
-            $btn.Visible = $true
-            $toolTip.SetToolTip($btn, "[$($item.Header)]`n`n$($item.Body)")
+    $btnHist.Add_Click({
+        $timer.Stop(); $timer.Start()
+        $historyMenu.Items.Clear()
+        $entries = [SDTool.ClipboardHistory]::GetAll()
+        if ($entries.Count -eq 0) {
+            $emptyItem = $historyMenu.Items.Add("(No recent copies yet)")
+            $emptyItem.Enabled = $false
         } else {
-            $btn.Tag = $null
-            $btn.Visible = $false
+            $hdr = $historyMenu.Items.Add("Recent Copies (Click to Re-copy)")
+            $hdr.Enabled = $false
+            [void]$historyMenu.Items.Add("-")
+            foreach ($entry in $entries) {
+                $mi = $historyMenu.Items.Add("[$($entry.Label)] $($entry.Preview)")
+                $mi.Tag = $entry
+                $mi.Add_Click({
+                    param($s, $e)
+                    $ent = $s.Tag
+                    $ok = if ($ent.IsHtml -and $ent.Lines) {
+                        Set-ClipboardSingleSpaced $ent.Lines
+                    } else {
+                        Set-SafeClipboardText $ent.Text
+                    }
+                    if ($ok) {
+                        & $flashAndAutoHide $btnHist
+                    }
+                }.GetNewClosure())
+            }
         }
-    }
+        $pt = New-Object System.Drawing.Point(0, $btnHist.Height)
+        $historyMenu.Show($btnHist, $pt)
+    }.GetNewClosure())
 
-    if ($global:OutageTemplate) {
-        $btnOutage.Tag = $global:OutageTemplate.Lines
-        $toolTip.SetToolTip($btnOutage, "[$($global:OutageTemplate.Header)]`n`n$($global:OutageTemplate.Body)")
-        $btnOutage.Visible = $true
-    } else {
-        $btnOutage.Visible = $false
-    }
-}
+    # Right Column
+    $lblTzHeader = New-Object System.Windows.Forms.Label
+    $tzHeaderRef.Label = $lblTzHeader
+    $lblTzHeader.Text = if (Get-IsTestMode) { "TEST MODE" } else { "US ZONES" }
+    $lblTzHeader.Font = New-Object System.Drawing.Font("Segoe UI", 7, [System.Drawing.FontStyle]::Bold)
+    $lblTzHeader.TextAlign = [System.Drawing.ContentAlignment]::MiddleCenter
+    $lblTzHeader.Size = New-Object System.Drawing.Size(74, 16)
+    $lblTzHeader.ContextMenuStrip = $themeContextMenu
+    $lblTzHeader.Cursor = [System.Windows.Forms.Cursors]::Hand
+    $lblTzHeader.Add_DoubleClick({ Cycle-NextTheme })
+    $toolTip.SetToolTip($lblTzHeader, "US Timezones`nDouble-click to cycle themes (10 Skins)`nRight-click to select a specific skin")
+    $colRight.Controls.Add($lblTzHeader)
 
-function Update-Timezones {
-    $nowUtc = [System.DateTime]::UtcNow
+    $tzInfoList = @(
+        @{ Code = "ET"; Id = "Eastern Standard Time";  Desc = "Eastern Time (New York / FL / Malvern)"; Zone = $null },
+        @{ Code = "CT"; Id = "Central Standard Time";  Desc = "Central Time (Chicago / Texas)";         Zone = $null },
+        @{ Code = "MT"; Id = "Mountain Standard Time"; Desc = "Mountain Time (Denver)";                 Zone = $null },
+        @{ Code = "PT"; Id = "Pacific Standard Time";  Desc = "Pacific Time (Los Angeles / WA)";        Zone = $null }
+    )
     foreach ($tz in $tzInfoList) {
         try {
-            $tZone = [System.TimeZoneInfo]::FindSystemTimeZoneById($tz.Id)
-            $localTime = [System.TimeZoneInfo]::ConvertTimeFromUtc($nowUtc, $tZone)
-            $tzButtons[$tz.Code].Text = "$($tz.Code): " + $localTime.ToString("HH:mm")
-        } catch { }
+            $tz.Zone = [System.TimeZoneInfo]::FindSystemTimeZoneById($tz.Id)
+        } catch {
+            Write-CompanionLog -Level "WARN" -Message "Failed pre-loading timezone '$($tz.Id)': $($_.Exception.Message)"
+        }
     }
+
+    $tzFont = New-Object System.Drawing.Font("Consolas", 7.5, [System.Drawing.FontStyle]::Bold)
+    $tzButtons = @{}
+    foreach ($tz in $tzInfoList) {
+        $btnTz = New-FlatButton -Text "$($tz.Code): --:--" -Width 74 -Height 24 -Font $tzFont
+        $btnTz.Margin = New-Object System.Windows.Forms.Padding(0, 2, 0, 2)
+        $btnTz.Tag = $tz
+        $toolTip.SetToolTip($btnTz, "$($tz.Desc)`nClick to copy time and zone")
+        $btnTz.Add_Click({
+            param($sender, $e)
+            $tzData = $sender.Tag
+            if ($tzData.Zone) {
+                $localTime = [System.TimeZoneInfo]::ConvertTimeFromUtc([System.DateTime]::UtcNow, $tzData.Zone)
+                $timeStr = $localTime.ToString("HH:mm") + " " + $tzData.Code
+                if (Set-SafeClipboardText $timeStr) {
+                    [SDTool.ClipboardHistory]::Add($tzData.Code, $timeStr, $null, $false)
+                    & $flashAndAutoHide $sender
+                }
+            }
+        }.GetNewClosure())
+        $colRight.Controls.Add($btnTz)
+        $tzButtons[$tz.Code] = $btnTz
+    }
+
+    $btnOutage = New-FlatButton -Text "OUTAGE" -Width 74 -Height 26 -Font $btnFontSm
+    $btnOutage.Margin = New-Object System.Windows.Forms.Padding(0, 6, 0, 2)
+    $toolTip.SetToolTip($btnOutage, "Outage Diagnostic Template (KB0012694)")
+    $btnOutage.Add_Click({
+        param($sender, $e)
+        if ($sender.Tag) {
+            if (Set-ClipboardSingleSpaced $sender.Tag) {
+                $joined = $sender.Tag -join "`r`n"
+                [SDTool.ClipboardHistory]::Add("OUTAGE", $joined, $sender.Tag, $true)
+                & $flashAndAutoHide $sender
+            }
+        }
+    }.GetNewClosure())
+    $colRight.Controls.Add($btnOutage)
+
+    $btnPing = New-FlatButton -Text "PING" -Width 74 -Height 26 -Font $btnFontMed
+    $btnPing.Margin = New-Object System.Windows.Forms.Padding(0, 2, 0, 2)
+    $toolTip.SetToolTip($btnPing, "Network Diagnostics (WAN, LAN, Gateway)")
+    $btnPing.Add_Click($OnOpenPing)
+    $colRight.Controls.Add($btnPing)
+
+    $btnXfer = New-FlatButton -Text "XFER" -Width 74 -Height 26 -Font $btnFontMed
+    $btnXfer.Margin = New-Object System.Windows.Forms.Padding(0, 2, 0, 2)
+    $toolTip.SetToolTip($btnXfer, "Transfer Directory (KB0015053)")
+    $btnXfer.Add_Click($OnOpenXfer)
+    $colRight.Controls.Add($btnXfer)
+
+    $btnKb = New-FlatButton -Text "KB" -Width 74 -Height 26 -Font $btnFontMed
+    $btnKb.Margin = New-Object System.Windows.Forms.Padding(0, 2, 0, 2)
+    $toolTip.SetToolTip($btnKb, "Top Knowledge Base Articles Quick Lookup")
+    $btnKb.Add_Click($OnOpenKb)
+    $colRight.Controls.Add($btnKb)
+
+    $btnDrive = New-FlatButton -Text "DRIVE" -Width 74 -Height 26 -Font $btnFontMed
+    $btnDrive.Margin = New-Object System.Windows.Forms.Padding(0, 2, 0, 2)
+    $toolTip.SetToolTip($btnDrive, "Network Drive Mapping Paths (KB0042666)")
+    $btnDrive.Add_Click($OnOpenDrive)
+    $colRight.Controls.Add($btnDrive)
+
+    $btnPwd = New-FlatButton -Text "PASS" -Width 74 -Height 26 -Font $btnFontMed
+    $btnPwd.Margin = New-Object System.Windows.Forms.Padding(0, 2, 0, 2)
+    $toolTip.SetToolTip($btnPwd, "Secure Password Generator (CSPRNG 11-30 chars + ICAO/NATO)")
+    $btnPwd.Add_Click($OnOpenPwd)
+    $colRight.Controls.Add($btnPwd)
+
+    $btnCmd = New-FlatButton -Text "CMD" -Width 74 -Height 25 -Font $btnFontMed
+    $btnCmd.Margin = New-Object System.Windows.Forms.Padding(0, 2, 0, 2)
+    $toolTip.SetToolTip($btnCmd, "Support Commands Catalog by Problem")
+    $btnCmd.Add_Click($OnOpenCmd)
+    $colRight.Controls.Add($btnCmd)
+
+    $btnLinks = New-FlatButton -Text "LINKS" -Width 74 -Height 25 -Font $btnFontMed
+    $btnLinks.Margin = New-Object System.Windows.Forms.Padding(0, 2, 0, 2)
+    $toolTip.SetToolTip($btnLinks, "Quick Portals & Tools URLs")
+    $btnLinks.Add_Click($OnOpenLinks)
+    $colRight.Controls.Add($btnLinks)
+
+    $updateTimezones = {
+        $nowUtc = [System.DateTime]::UtcNow
+        foreach ($tz in $tzInfoList) {
+            if ($tz.Zone -and (-not $flashState.Button -or $flashState.Button -ne $tzButtons[$tz.Code])) {
+                $localTime = [System.TimeZoneInfo]::ConvertTimeFromUtc($nowUtc, $tz.Zone)
+                $tzButtons[$tz.Code].Text = "$($tz.Code): " + $localTime.ToString("HH:mm")
+            }
+        }
+        $btnHist.Text = "HIST ($([SDTool.ClipboardHistory]::Count))"
+        # Sync subtle theme colors on HIST button without modifying Theme.ps1
+        $btnHist.BackColor = $colLeft.BackColor
+        $btnHist.ForeColor  = $lblTzHeader.ForeColor
+        $btnCmd.BackColor   = $btnPing.BackColor;  $btnCmd.ForeColor   = $btnPing.ForeColor
+        $btnLinks.BackColor = $btnDrive.BackColor; $btnLinks.ForeColor = $btnDrive.ForeColor
+    }.GetNewClosure()
+
+    $clockTimer.Add_Tick({
+        if ($form.Visible) { & $updateTimezones }
+    }.GetNewClosure())
+
+    $timer.Add_Tick({
+        $timer.Stop()
+        if (Get-IsTestMode) { return }
+        $clockTimer.Stop()
+        $form.Visible = $false
+        Trim-ProcessMemory
+    }.GetNewClosure())
+
+    $form.Add_Deactivate({
+        if (-not (Get-IsTestMode) -and -not $historyMenu.Visible -and -not (& $IsSubFormVisible)) {
+            $timer.Stop()
+            $clockTimer.Stop()
+            $form.Visible = $false
+            Trim-ProcessMemory
+        }
+    }.GetNewClosure())
+
+    # Keyboard shortcuts: Esc to hide, 1..9 for T1..T9, 0 for T10
+    $form.KeyPreview = $true
+    $form.Add_KeyDown({
+        param($s, $e)
+        if ($e.KeyCode -eq [System.Windows.Forms.Keys]::Escape) {
+            $timer.Stop()
+            $clockTimer.Stop()
+            $form.Visible = $false
+            Trim-ProcessMemory
+            return
+        }
+
+        $slot = switch ($e.KeyCode) {
+            ([System.Windows.Forms.Keys]::D1)      { 1 }
+            ([System.Windows.Forms.Keys]::NumPad1) { 1 }
+            ([System.Windows.Forms.Keys]::D2)      { 2 }
+            ([System.Windows.Forms.Keys]::NumPad2) { 2 }
+            ([System.Windows.Forms.Keys]::D3)      { 3 }
+            ([System.Windows.Forms.Keys]::NumPad3) { 3 }
+            ([System.Windows.Forms.Keys]::D4)      { 4 }
+            ([System.Windows.Forms.Keys]::NumPad4) { 4 }
+            ([System.Windows.Forms.Keys]::D5)      { 5 }
+            ([System.Windows.Forms.Keys]::NumPad5) { 5 }
+            ([System.Windows.Forms.Keys]::D6)      { 6 }
+            ([System.Windows.Forms.Keys]::NumPad6) { 6 }
+            ([System.Windows.Forms.Keys]::D7)      { 7 }
+            ([System.Windows.Forms.Keys]::NumPad7) { 7 }
+            ([System.Windows.Forms.Keys]::D8)      { 8 }
+            ([System.Windows.Forms.Keys]::NumPad8) { 8 }
+            ([System.Windows.Forms.Keys]::D9)      { 9 }
+            ([System.Windows.Forms.Keys]::NumPad9) { 9 }
+            ([System.Windows.Forms.Keys]::D0)      { 10 }
+            ([System.Windows.Forms.Keys]::NumPad0) { 10 }
+            default { 0 }
+        }
+
+        if ($slot -ge 1 -and $slot -le 10) {
+            $targetBtn = $btnTemplateList[$slot]
+            if ($targetBtn -and $targetBtn.Visible -and $targetBtn.Tag) {
+                $e.SuppressKeyPress = $true
+                if (Set-ClipboardSingleSpaced $targetBtn.Tag) {
+                    $joined = $targetBtn.Tag -join "`r`n"
+                    [SDTool.ClipboardHistory]::Add($targetBtn.Text, $joined, $targetBtn.Tag, $true)
+                    & $flashAndAutoHide $targetBtn
+                }
+            }
+        }
+    }.GetNewClosure())
+
+    $view = @{
+        Form             = $form
+        ColLeft          = $colLeft
+        ColRight         = $colRight
+        TemplateButtons  = $btnTemplateList
+        BtnTplMinus      = $btnTplMinus
+        BtnTplPlus       = $btnTplPlus
+        BtnEdit          = $btnEdit
+        BtnExit          = $btnExit
+        BtnHist          = $btnHist
+        HistoryMenu      = $historyMenu
+        LblTzHeader      = $lblTzHeader
+        TzButtons        = $tzButtons
+        TzInfoList       = $tzInfoList
+        BtnOutage        = $btnOutage
+        BtnPing          = $btnPing
+        BtnXfer          = $btnXfer
+        BtnKb            = $btnKb
+        BtnDrive         = $btnDrive
+        BtnPwd           = $btnPwd
+        BtnCmd           = $btnCmd
+        BtnLinks         = $btnLinks
+        Timer            = $timer
+        ClockTimer       = $clockTimer
+        FlashTimer       = $flashTimer
+        AutoHideTimer    = $autoHideTimer
+        ToolTip          = $toolTip
+        ContextMenu      = $themeContextMenu
+        BuildThemeMenu   = $buildThemeMenu
+        UpdateTimezones  = $updateTimezones
+    }
+
+    $view.RefreshTemplates = {
+        $maxVis = [Math]::Max(1, [Math]::Min(10, [int]$cacheState.MaxVisibleTemplates))
+        foreach ($i in 1..10) {
+            $btn = $view.TemplateButtons[$i]
+            if ($i -le $maxVis) {
+                $btn.Visible = $true
+                if ($cacheState.Templates.ContainsKey($i)) {
+                    $item = $cacheState.Templates[$i]
+                    $btn.Tag = $item.Lines
+                    $btn.Text = if ($item.Alias) { "$i·$($item.Alias)" } else { "T$i" }
+                    $btn.AccessibleDescription = "active"
+                    $view.ToolTip.SetToolTip($btn, "[$($item.Header)]`n`n$($item.Body)")
+                } else {
+                    $btn.Tag = $null
+                    $btn.Text = "T$i"
+                    $btn.AccessibleDescription = "empty"
+                    $slotTag = "{0:D2}" -f $i
+                    $view.ToolTip.SetToolTip($btn, "Empty slot [$slotTag] - Click to open templates in Notepad")
+                }
+            } else {
+                $btn.Visible = $false
+            }
+        }
+        $view.BtnTplMinus.Enabled = ($maxVis -gt 1)
+        $view.BtnTplPlus.Enabled  = ($maxVis -lt 10)
+        if ($cacheState.OutageTemplate) {
+            $o = $cacheState.OutageTemplate
+            $view.BtnOutage.Tag = $o.Lines
+            $view.ToolTip.SetToolTip($view.BtnOutage, "[$($o.Header)]`n`n$($o.Body)")
+            $view.BtnOutage.Visible = $true
+        } else {
+            $view.BtnOutage.Visible = $false
+        }
+    }.GetNewClosure()
+
+    $btnTplMinus.Add_Click({
+        $cur = [int]$cacheState.MaxVisibleTemplates
+        if ($cur -gt 1) {
+            [void](Set-MaxVisibleTemplates ($cur - 1))
+            & $view.RefreshTemplates
+            Apply-Theme (Get-CurrentTheme)
+        }
+        $timer.Stop(); $timer.Start()
+    }.GetNewClosure())
+
+    $btnTplPlus.Add_Click({
+        $cur = [int]$cacheState.MaxVisibleTemplates
+        if ($cur -lt 10) {
+            [void](Set-MaxVisibleTemplates ($cur + 1))
+            & $view.RefreshTemplates
+            Apply-Theme (Get-CurrentTheme)
+        }
+        $timer.Stop(); $timer.Start()
+    }.GetNewClosure())
+
+    $script:MainView = $view
+    return $view
 }
-
-$form.Add_Deactivate({
-    $subFormVisible = ($pingForm -and $pingForm.Visible) -or `
-                      ($xferForm -and $xferForm.Visible) -or `
-                      ($kbForm -and $kbForm.Visible) -or `
-                      ($driveForm -and $driveForm.Visible) -or `
-                      ($pwdForm -and $pwdForm.Visible)
-    if (-not $subFormVisible) {
-        $timer.Stop()
-        $form.Visible = $false
-        Trim-ProcessMemory
-    }
-})
-
-$form.KeyPreview = $true
-$form.Add_KeyDown({
-    param($s, $e)
-    if ($e.KeyCode -eq [System.Windows.Forms.Keys]::Escape) {
-        $timer.Stop()
-        $form.Visible = $false
-        Trim-ProcessMemory
-    }
-})

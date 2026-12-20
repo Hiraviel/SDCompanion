@@ -3,18 +3,23 @@
 # Purpose: 10 Curated Visual Skins (2027 Design Trends & High-Contrast Palettes)
 # ==============================================================================
 
-$global:themeConfigFile = Join-Path $scriptDir "theme.cfg"
-$global:CurrentTheme = "Dark"
-if (Test-Path $global:themeConfigFile) {
-    try {
-        $savedTheme = (Get-Content $global:themeConfigFile -Raw).Trim()
-        if ($savedTheme) {
-            $global:CurrentTheme = $savedTheme
+function Initialize-ThemeManager {
+    param([Parameter(Mandatory = $true)][string]$BaseDir)
+    $script:ThemeConfigFile = Join-Path (Join-Path $BaseDir "data") "theme.cfg"
+    $script:CurrentTheme = "Dark"
+    if (Test-Path $script:ThemeConfigFile) {
+        try {
+            $savedTheme = ([System.IO.File]::ReadAllText($script:ThemeConfigFile, [System.Text.Encoding]::UTF8)).Trim()
+            if ($savedTheme -and $script:Themes.ContainsKey($savedTheme)) {
+                $script:CurrentTheme = $savedTheme
+            }
+        } catch {
+            Write-CompanionLog -Level "WARN" -Message "Failed reading theme.cfg: $($_.Exception.Message)"
         }
-    } catch {}
+    }
 }
 
-$global:ThemeOrder = @(
+$script:ThemeOrder = @(
     "Dark",
     "Light",
     "MidnightUI",
@@ -27,7 +32,7 @@ $global:ThemeOrder = @(
     "PlumDark"
 )
 
-$global:Themes = @{
+$script:Themes = @{
     # 1. Signature Dark Honeycomb (Original Warm Obsidian & Amber Honey)
     "Dark" = @{
         Name            = "Dark Honeycomb"
@@ -459,164 +464,134 @@ $global:Themes = @{
     }
 }
 
-function Apply-Theme ($themeName) {
-    if (-not $global:Themes.ContainsKey($themeName)) { $themeName = "Dark" }
-    $global:CurrentTheme = $themeName
-    $t = $global:Themes[$themeName]
-    try {
-        [System.IO.File]::WriteAllText($global:themeConfigFile, $themeName, [System.Text.Encoding]::UTF8)
-    } catch {}
 
-    # 1. Main Dock Form & Panels
-    if ($form) {
-        $form.BackColor = $t.MainBg
-        $colRight.BackColor = $t.RightColBg
+function Apply-Theme {
+    param([string]$ThemeName)
+    if (-not $script:Themes.ContainsKey($ThemeName)) { $ThemeName = "Dark" }
+    $script:CurrentTheme = $ThemeName
+    $t = $script:Themes[$ThemeName]
 
-        for ($i = 1; $i -le 8; $i++) {
-            if ($btnTemplateList -and $btnTemplateList.ContainsKey($i)) {
-                $btnTemplateList[$i].BackColor = $t.BtnTBg
-                $btnTemplateList[$i].ForeColor = $t.BtnTFg
+    if ($script:ThemeConfigFile) {
+        try {
+            [System.IO.File]::WriteAllText($script:ThemeConfigFile, $ThemeName, [System.Text.Encoding]::UTF8)
+        } catch {
+            Write-CompanionLog -Level "WARN" -Message "Failed saving theme.cfg: $($_.Exception.Message)"
+        }
+    }
+
+    # 1. Main Dock Form
+    if ($script:MainView) {
+        $m = $script:MainView
+        $m.Form.BackColor     = $t.MainBg
+        $m.ColLeft.BackColor  = $t.RightColBg
+        $m.ColRight.BackColor = $t.RightColBg
+
+        foreach ($i in 1..10) {
+            if ($m.TemplateButtons.ContainsKey($i)) {
+                $tb = $m.TemplateButtons[$i]
+                $tb.BackColor = $t.BtnTBg
+                $tb.ForeColor = $t.BtnTFg
             }
         }
-        if ($btnEdit)  { $btnEdit.BackColor  = $t.BtnEditBg;  $btnEdit.ForeColor  = $t.BtnEditFg }
-        if ($btnExit)  { $btnExit.BackColor  = $t.BtnExitBg;  $btnExit.ForeColor  = $t.BtnExitFg }
+        $m.BtnTplMinus.BackColor = $t.BtnReturnBg; $m.BtnTplMinus.ForeColor = $t.BtnReturnFg
+        $m.BtnTplPlus.BackColor  = $t.BtnReturnBg; $m.BtnTplPlus.ForeColor  = $t.BtnReturnFg
+        $m.BtnEdit.BackColor     = $t.BtnEditBg;   $m.BtnEdit.ForeColor     = $t.BtnEditFg
+        $m.BtnExit.BackColor    = $t.BtnExitBg;   $m.BtnExit.ForeColor    = $t.BtnExitFg
+        $m.LblTzHeader.ForeColor = $t.TzHdrFg
 
-        if ($lblTzHeader) { $lblTzHeader.ForeColor = $t.TzHdrFg }
-        if ($tzButtons) {
-            foreach ($k in $tzButtons.Keys) {
-                $tzButtons[$k].BackColor = $t.TzBtnBg
-                $tzButtons[$k].ForeColor = $t.TzBtnFg
-            }
+        foreach ($k in $m.TzButtons.Keys) {
+            $m.TzButtons[$k].BackColor = $t.TzBtnBg
+            $m.TzButtons[$k].ForeColor = $t.TzBtnFg
         }
 
-        if ($btnOutage) { $btnOutage.BackColor = $t.BtnOutageBg; $btnOutage.ForeColor = $t.BtnOutageFg }
-        if ($btnPing)   { $btnPing.BackColor   = $t.BtnPingBg;   $btnPing.ForeColor   = $t.BtnPingFg }
-        if ($btnXfer)   { $btnXfer.BackColor   = $t.BtnXferBg;   $btnXfer.ForeColor   = $t.BtnXferFg }
-        if ($btnKb)     { $btnKb.BackColor     = $t.BtnKbBg;     $btnKb.ForeColor     = $t.BtnKbFg }
-        if ($btnDrive)  { $btnDrive.BackColor  = $t.BtnDriveBg;  $btnDrive.ForeColor  = $t.BtnDriveFg }
-        if ($btnPwd)    { $btnPwd.BackColor    = $t.BtnPwdBg;    $btnPwd.ForeColor    = $t.BtnPwdFg }
+        $m.BtnOutage.BackColor = $t.BtnOutageBg; $m.BtnOutage.ForeColor = $t.BtnOutageFg
+        $m.BtnPing.BackColor   = $t.BtnPingBg;   $m.BtnPing.ForeColor   = $t.BtnPingFg
+        $m.BtnXfer.BackColor   = $t.BtnXferBg;   $m.BtnXfer.ForeColor   = $t.BtnXferFg
+        $m.BtnKb.BackColor     = $t.BtnKbBg;     $m.BtnKb.ForeColor     = $t.BtnKbFg
+        $m.BtnDrive.BackColor  = $t.BtnDriveBg;  $m.BtnDrive.ForeColor  = $t.BtnDriveFg
+        $m.BtnPwd.BackColor    = $t.BtnPwdBg;    $m.BtnPwd.ForeColor    = $t.BtnPwdFg
     }
 
     # 2. Ping Diagnostics Window
-    if ($pingForm) {
-        $pingForm.BackColor    = $t.RightColBg
-        $pHeader.ForeColor     = $t.TzHdrFg
-        $lblWan.ForeColor      = $t.TextPrimary
-        $txtWan.BackColor      = $t.InputBg
-        $txtWan.ForeColor      = $t.TextPrimary
-        $lblLan.ForeColor      = $t.TextPrimary
-        $txtLan.BackColor      = $t.InputBg
-        $txtLan.ForeColor      = $t.TextPrimary
-        $lblGw.ForeColor       = $t.TextPrimary
-        $txtGw.BackColor       = $t.InputBg
-        $txtGw.ForeColor       = $t.TextPrimary
-        $txtConsole.BackColor  = $t.ConsoleBg
-        $txtConsole.ForeColor  = $t.ConsoleFg
-        $btnStart.BackColor    = $t.BtnStartBg
-        $btnStart.ForeColor    = $t.BtnStartFg
-        $btnReturn.BackColor   = $t.BtnReturnBg
-        $btnReturn.ForeColor   = $t.BtnReturnFg
-        $btnPingExit.BackColor = $t.BtnExitBg
-        $btnPingExit.ForeColor = $t.BtnExitFg
-        $lblStatus.ForeColor   = $t.StatusOk
+    if ($script:PingView) {
+        $p = $script:PingView
+        $p.Form.BackColor      = $t.RightColBg
+        $p.Header.ForeColor    = $t.TzHdrFg
+        foreach ($lbl in @($p.LblWan, $p.LblLan, $p.LblGw)) { $lbl.ForeColor = $t.TextPrimary }
+        foreach ($txt in @($p.TxtWan, $p.TxtLan, $p.TxtGw)) {
+            $txt.BackColor = $t.InputBg
+            $txt.ForeColor = $t.TextPrimary
+        }
+        $p.PnlSingle.BackColor  = $t.RightColBg
+        $p.PnlRange.BackColor   = $t.RightColBg
+        $p.LblRangeHint.ForeColor = $t.TextSecondary
+        foreach ($lbl in $p.OctetLabels) { $lbl.ForeColor = $t.TextPrimary }
+        foreach ($bx in $p.OctetBoxes) { $bx.BackColor = $t.InputBg; $bx.ForeColor = $t.TextPrimary }
+        $p.LvRange.BackColor    = $t.ConsoleBg;  $p.LvRange.ForeColor    = $t.ConsoleFg
+        $p.BtnCopyRange.BackColor = $t.BtnReturnBg; $p.BtnCopyRange.ForeColor = $t.BtnReturnFg
+        $p.TxtConsole.BackColor = $t.ConsoleBg;  $p.TxtConsole.ForeColor = $t.ConsoleFg
+        $p.BtnStart.BackColor   = $t.BtnStartBg; $p.BtnStart.ForeColor   = $t.BtnStartFg
+        if ($p.SyncTabColors) { & $p.SyncTabColors }
+        $p.BtnReturn.BackColor  = $t.BtnReturnBg;$p.BtnReturn.ForeColor  = $t.BtnReturnFg
+        $p.BtnExit.BackColor    = $t.BtnExitBg;  $p.BtnExit.ForeColor    = $t.BtnExitFg
+        $p.LblStatus.ForeColor  = $t.StatusOk
     }
 
-    # 3. Transfers Window
-    if ($xferForm) {
-        $xferForm.BackColor      = $t.RightColBg
-        $xHeader.ForeColor       = $t.TextSecondary
-        $txtSearch.BackColor     = $t.InputBg
-        $txtSearch.ForeColor     = $t.TextPrimary
-        $listView.BackColor      = $t.ConsoleBg
-        $listView.ForeColor      = $t.TextPrimary
-        $lblXferDetail.ForeColor = $t.TextSecondary
-        $btnXferReturn.BackColor = $t.BtnReturnBg
-        $btnXferReturn.ForeColor = $t.BtnReturnFg
-        $btnXferEdit.BackColor   = $t.BtnEditBg
-        $btnXferEdit.ForeColor   = $t.BtnEditFg
-        $btnXferExit.BackColor   = $t.BtnExitBg
-        $btnXferExit.ForeColor   = $t.BtnExitFg
-        $lblXferStatus.ForeColor = $t.StatusOk
+    # 3. Unified Lookup Windows (Transfers, KBs, Drives)
+    if ($script:LookupViews) {
+        foreach ($lv in $script:LookupViews) {
+            $lv.Form.BackColor      = $t.RightColBg
+            $lv.Header.ForeColor    = $t.TextSecondary
+            $lv.TxtSearch.BackColor = $t.InputBg
+            $lv.TxtSearch.ForeColor = $t.TextPrimary
+            $lv.ListView.BackColor  = $t.ConsoleBg
+            $lv.ListView.ForeColor  = $t.TextPrimary
+            $lv.LblDetail.ForeColor = $t.TextSecondary
+            $lv.BtnReturn.BackColor = $t.BtnReturnBg; $lv.BtnReturn.ForeColor = $t.BtnReturnFg
+            $lv.BtnEdit.BackColor   = $t.BtnEditBg;   $lv.BtnEdit.ForeColor   = $t.BtnEditFg
+            $lv.BtnExit.BackColor   = $t.BtnExitBg;   $lv.BtnExit.ForeColor   = $t.BtnExitFg
+            $lv.LblStatus.ForeColor = $t.StatusOk
+        }
     }
 
-    # 4. Knowledge Base Window
-    if ($kbForm) {
-        $kbForm.BackColor      = $t.RightColBg
-        $kbHeader.ForeColor    = $t.TextSecondary
-        $txtKbSearch.BackColor = $t.InputBg
-        $txtKbSearch.ForeColor = $t.TextPrimary
-        $lvKbs.BackColor       = $t.ConsoleBg
-        $lvKbs.ForeColor       = $t.TextPrimary
-        $lblKbDetail.ForeColor = $t.TextSecondary
-        $btnKbReturn.BackColor = $t.BtnReturnBg
-        $btnKbReturn.ForeColor = $t.BtnReturnFg
-        $btnKbEdit.BackColor   = $t.BtnEditBg
-        $btnKbEdit.ForeColor   = $t.BtnEditFg
-        $btnKbExit.BackColor   = $t.BtnExitBg
-        $btnKbExit.ForeColor   = $t.BtnExitFg
-        $lblKbStatus.ForeColor = $t.StatusOk
+    # 4. Password Generator Window
+    if ($script:PwdView) {
+        $pw = $script:PwdView
+        $pw.Form.BackColor            = $t.RightColBg
+        $pw.Header.ForeColor          = $t.TextSecondary
+        $pw.LblLength.ForeColor       = $t.TextPrimary
+        $pw.NumLength.BackColor       = $t.InputBg
+        $pw.NumLength.ForeColor       = $t.TextPrimary
+        $pw.LblTotalInfo.ForeColor    = $t.TextMuted
+        $pw.LblPwdHint.ForeColor      = $t.TextMuted
+        $pw.TxtPassword.BackColor     = $t.ConsoleBg
+        $pw.TxtPassword.ForeColor     = $t.ConsoleFg
+        $pw.LblPhonetic.ForeColor     = $t.TzHdrFg
+        $pw.BtnFontDown.BackColor     = $t.BtnReturnBg; $pw.BtnFontDown.ForeColor = $t.BtnReturnFg
+        $pw.BtnFontUp.BackColor       = $t.BtnReturnBg; $pw.BtnFontUp.ForeColor   = $t.BtnReturnFg
+        $pw.LblFontSize.ForeColor     = $t.TextPrimary
+        $pw.BtnViewMode.BackColor     = $t.InputBg;     $pw.BtnViewMode.ForeColor = $t.TextSecondary
+        $pw.TxtPhonetic.BackColor     = $t.InputBg;     $pw.TxtPhonetic.ForeColor = $t.TextPrimary
+        $pw.BtnRegen.BackColor        = $t.BtnStartBg;  $pw.BtnRegen.ForeColor    = $t.BtnStartFg
+        $pw.BtnReturn.BackColor       = $t.BtnReturnBg; $pw.BtnReturn.ForeColor   = $t.BtnReturnFg
+        $pw.BtnExit.BackColor         = $t.BtnExitBg;   $pw.BtnExit.ForeColor     = $t.BtnExitFg
+        $pw.LblStatus.ForeColor       = $t.StatusOk
     }
 
-    # 5. Network Drives Window
-    if ($driveForm) {
-        $driveForm.BackColor      = $t.RightColBg
-        $drHeader.ForeColor       = $t.TextSecondary
-        $txtDriveSearch.BackColor = $t.InputBg
-        $txtDriveSearch.ForeColor = $t.TextPrimary
-        $lvDrives.BackColor       = $t.ConsoleBg
-        $lvDrives.ForeColor       = $t.TextPrimary
-        $lblDriveDetail.ForeColor = $t.TextSecondary
-        $btnDriveReturn.BackColor = $t.BtnReturnBg
-        $btnDriveReturn.ForeColor = $t.BtnReturnFg
-        $btnDriveEdit.BackColor   = $t.BtnEditBg
-        $btnDriveEdit.ForeColor   = $t.BtnEditFg
-        $btnDriveExit.BackColor   = $t.BtnExitBg
-        $btnDriveExit.ForeColor   = $t.BtnExitFg
-        $lblDriveStatus.ForeColor = $t.StatusOk
+    if ($script:TimerView -and $script:TimerView.ApplyTheme) {
+        & $script:TimerView.ApplyTheme $ThemeName
     }
 
-    # 6. Password Generator Window
-    if ($pwdForm) {
-        $pwdForm.BackColor            = $t.RightColBg
-        $pwdHeader.ForeColor          = $t.TextSecondary
-        $lblLength.ForeColor          = $t.TextPrimary
-        $numLength.BackColor          = $t.InputBg
-        $numLength.ForeColor          = $t.TextPrimary
-        $lblTotalInfo.ForeColor       = $t.TextMuted
-        $lblPwdHint.ForeColor         = $t.TextMuted
-        $txtPassword.BackColor        = $t.ConsoleBg
-        $txtPassword.ForeColor        = $t.ConsoleFg
-        $lblPhonetic.ForeColor        = $t.TzHdrFg
-        $btnFontDown.BackColor        = $t.BtnReturnBg
-        $btnFontDown.ForeColor        = $t.BtnReturnFg
-        $btnFontUp.BackColor          = $t.BtnReturnBg
-        $btnFontUp.ForeColor          = $t.BtnReturnFg
-        $lblFontSizeDisplay.ForeColor = $t.TextPrimary
-        $btnViewMode.BackColor        = $t.InputBg
-        $btnViewMode.ForeColor        = $t.TextSecondary
-        $txtPhonetic.BackColor        = $t.InputBg
-        $txtPhonetic.ForeColor        = $t.TextPrimary
-        $btnRegen.BackColor           = $t.BtnStartBg
-        $btnRegen.ForeColor           = $t.BtnStartFg
-        $btnPwdReturn.BackColor       = $t.BtnReturnBg
-        $btnPwdReturn.ForeColor       = $t.BtnReturnFg
-        $btnPwdExit.BackColor         = $t.BtnExitBg
-        $btnPwdExit.ForeColor         = $t.BtnExitFg
-        $lblPwdStatus.ForeColor       = $t.StatusOk
-    }
-
-    if (Get-Command Build-ThemeMenu -ErrorAction SilentlyContinue) {
-        Build-ThemeMenu
+    if ($script:MainView -and $script:MainView.BuildThemeMenu) {
+        & $script:MainView.BuildThemeMenu
     }
 }
 
 function Cycle-NextTheme {
-    $idx = [array]::IndexOf($global:ThemeOrder, $global:CurrentTheme)
+    $idx = [array]::IndexOf($script:ThemeOrder, $script:CurrentTheme)
     if ($idx -lt 0) { $idx = 0 }
-    $nextIdx = ($idx + 1) % $global:ThemeOrder.Length
-    Apply-Theme $global:ThemeOrder[$nextIdx]
+    $nextIdx = ($idx + 1) % $script:ThemeOrder.Length
+    Apply-Theme $script:ThemeOrder[$nextIdx]
 }
 
-function Toggle-Theme {
-    Cycle-NextTheme
-}
+function Get-CurrentTheme { return $script:CurrentTheme }

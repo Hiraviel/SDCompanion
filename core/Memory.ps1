@@ -9,6 +9,9 @@ function Trim-ProcessMemory {
     [System.GC]::Collect()
     try {
         $proc = [System.Diagnostics.Process]::GetCurrentProcess()
-        [SDTool.NativeMethods]::SetProcessWorkingSetSize($proc.Handle, -1, -1)
-    } catch {}
+        $minusOne = [System.IntPtr]::new(-1)
+        [void][SDTool.NativeMethods]::SetProcessWorkingSetSize($proc.Handle, $minusOne, $minusOne)
+    } catch {
+        Write-CompanionLog -Level "WARN" -Message "Trim-ProcessMemory failed: $($_.Exception.Message)"
+    }
 }

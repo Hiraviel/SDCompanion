@@ -1,0 +1,37 @@
+﻿Patient Billing, 800-477-1916
+Biomed Helpdesk, 844-671-1937
+Benefits Support, 855 614 0188
+Cyracom, 855-435-2341
+Genesis, 866-437-3426
+IT Service Desk, 866-432-8482
+Sales Force, 866-799-7424
+Concur, AP_SPOC Corporate Card
+Davita Card/Corporate, AP_SPOC
+Internship, Carreer Hotline 866-400-2266
+CxONE, CCaaS [Escalation]
+Benefits, Insurance Benefits
+Cigna, Insurance Benefits
+Little Star Programs, Insurance Benefits
+Coupa Vendor, PRISM_Coupa
+Iron Mountain, PRISM_iProc
+PRSIM, PRISM_iProc
+Kronos, PS_Payroll
+Paychecks, PS_Payroll
+Taxes, PS_Payroll
+TCK Ticket, PS_Payroll
+Paid Time Off [PTO], PS_TMSC [Workday]
+W2, PS_TMSC [Workday]
+Workday, PS_TMSC [Workday]
+TM Relations Ass, PS_TMRelations
+New Hire, PS_WelcomeWagon
+Cerner, SD_Enterprise_ClinicalApps
+Path Lite, SD_Enterprise_ClinicalApps
+Safe Ride, SD_Enterprise_ClinicalApps
+Starlearning, PS_LD
+Talk to Spot, SD_Enterprise_ClinicalApps
+Chair Side Computer, SD_Enterprise_CWOW
+CWOW, SD_Enterprise_CWOW
+Daily Oay, SD_Enterprise_CWOW
+Duo, SD_ESKD_PhysicianExpHotline
+Reggie, SD_Enterprise_Reggie
+Compliance, 888-458-5848 Compliance Hotline (anonymous)

@@ -1,0 +1,37 @@
+# Format: [Problem / Category | Short function description]
+# One command per line below each header.
+
+[Temp & Disk Cleanup | Clears user/Windows temp folders and runs Disk Cleanup]
+del /q /f /s %temp%\*
+del /q /f /s C:\Windows\Temp\*
+cleanmgr /sagerun:1
+
+[Windows Update Reset | Stops update services, clears SoftwareDistribution cache, and restarts services]
+net stop wuauserv
+net stop bits
+del /f /s /q C:\Windows\SoftwareDistribution\*
+net start wuauserv
+net start bits
+
+[Print Spooler Fix | Stops print spooler, clears stuck print jobs, and restarts spooler]
+net stop spooler
+del %systemroot%\System32\spool\printers\* /Q
+net start spooler
+
+[Network & DNS Reset | Resets Winsock, TCP/IP stack, releases/renews IP, and flushes DNS]
+netsh winsock reset
+netsh int ip reset
+ipconfig /release && ipconfig /renew && ipconfig /flushdns
+
+[System Integrity (DISM / SFC) | Repairs Windows component store image and scans protected system files]
+DISM /Online /Cleanup-Image /RestoreHealth
+sfc /scannow & exit
+
+[Disk Optimization | Defragments or optimizes C: drive]
+defrag C: /U /V
+defrag C: /O
+
+[Group Policy & Identity | Forces GPO refresh and checks Azure AD / Entra device join status]
+gpupdate /force
+whoami /upn
+dsregcmd /status

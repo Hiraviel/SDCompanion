@@ -1,0 +1,3 @@
+# Format: Portal / Tool Name, https://url
+# Add your internal IT support portals below.
+Google Search, https://www.google.com
